@@ -1,0 +1,29 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Operational monthly inputs/outputs & user data (never commit OneDrive documents/photos)
+entradas/
+saidas/
+Nova pasta/
+Anonimizador_LGPD/sessions/
+*.docx
+*.xlsx
+*.pdf
+
+# Large 3D binary backups & reference screenshots
+*.blend
+*.blend1
+CEU 3D/*.jpg
+CEU 3D/output/renders/
+CEU 3D/output/CEU_Modelo_Padrao_Paralelo.glb
+CEU 3D/output/CEU_Modelo_Padrao_Paralelo_web.glb
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

@@ -1,0 +1,72 @@
+{% set active_mes = mes_ano | default(config.mes_ano if config is defined else '') %}
+{% set docx_list = outputs | selectattr('is_docx') | list %}
+
+<script type="application/json" id="outputs-docx-json">{{ docx_list | tojson }}</script>
+<script>
+  (function () {
+    var node = document.getElementById('outputs-docx-json');
+    if (!node) return;
+    try {
+      var list = JSON.parse(node.textContent || '[]');
+      window.dispatchEvent(new CustomEvent('ceu-outputs-list', { detail: { docxFiles: list } }));
+    } catch (e) {}
+  })();
+</script>
+
+{% if outputs | length == 0 %}
+<div class="surface-panel border rounded-lg p-4 text-center space-y-1">
+  <p class="text-xs font-semibold">Nenhum arquivo gerado em saidas/<span class="font-mono">{{ active_mes }}</span>/</p>
+  <p class="text-[11px]" style="color: var(--text-secondary);">
+    Marque os anexos desejados na seção anterior e clique em Gerar Selecionados.
+  </p>
+</div>
+{% else %}
+<div class="space-y-2">
+  {% for item in outputs %}
+  <div class="surface-panel border rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-mono font-semibold break-all">{{ item.name }}</span>
+        {% if item.is_anonymized %}
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border status-success">Anonimizado</span>
+        {% elif item.is_docx %}
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border status-info">DOCX</span>
+        {% else %}
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border surface-recessed uppercase" style="color: var(--text-secondary);">
+          {{ item.ext | replace('.', '') }}
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-[11px] font-mono mt-0.5" style="color: var(--text-secondary);">
+        {{ item.size_kb }} KB | {{ item.mtime_str }}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+      <a href="/api/download?mes_ano={{ item.mes_ano | urlencode }}&filename={{ item.name | urlencode }}"
+         class="btn-secondary min-h-[44px] lg:min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span>Baixar</span>
+      </a>
+
+      {% if item.is_docx %}
+      <button type="button"
+              data-mes="{{ item.mes_ano }}"
+              data-filename="{{ item.name }}"
+              onclick="window.dispatchEvent(new CustomEvent('open-lgpd-output', { detail: { mesAno: this.dataset.mes, filename: this.dataset.filename } }))"
+              class="btn-primary min-h-[44px] lg:min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+        <span>Anonimizar LGPD</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

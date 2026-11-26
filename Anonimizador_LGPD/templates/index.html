@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anonimizador LGPD</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    [x-cloak] { display: none !important; }
+
+    body {
+      background: #020617;
+      background-image: radial-gradient(ellipse at 50% 0%, #1e1b4b 0%, #020617 60%);
+      min-height: 100vh;
+    }
+
+    /* Spinner */
+    .spinner { width: 56px; height: 56px; border: 4px solid rgba(139,92,246,.2); border-top-color: #8b5cf6; border-radius: 50%; animation: spin .7s linear infinite; }
+    .spinner-sm { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.2); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Upload zone animation */
+    .upload-zone { transition: all .3s ease; }
+    .upload-zone:hover, .upload-zone.dragover { border-color: #8b5cf6; background: rgba(139,92,246,.05); box-shadow: 0 0 40px rgba(139,92,246,.15); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Range slider */
+    input[type=range] { -webkit-appearance: none; background: transparent; }
+    input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #334155; border-radius: 3px; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: #8b5cf6; border-radius: 50%; margin-top: -6px; cursor: pointer; }
+  </style>
+</head>
+
+<body class="text-white" x-data="app()" x-cloak>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       ESTADO 1: UPLOAD
+       ══════════════════════════════════════════════════════════════════ -->
+  <div x-show="state === 'upload'" x-transition.opacity.duration.300ms
+       class="min-h-screen flex items-center justify-center p-6">
+    <div class="max-w-xl w-full text-center">
+      <!-- Logo -->
+      <div class="mb-8">
+        <div class="w-20 h-20 mx-auto mb-4 bg-violet-600/20 rounded-2xl flex items-center justify-center ring-1 ring-violet-500/30">
+          <svg class="w-10 h-10 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
+          Anonimizador LGPD
+        </h1>
+        <p class="mt-2 text-slate-400 text-sm">Censura facial automática com Inteligência Artificial para documentos Word</p>
+      </div>
+
+      <!-- Drop zone -->
+      <div class="upload-zone border-2 border-dashed border-slate-600 rounded-2xl p-12 cursor-pointer"
+           :class="{ 'dragover': isDragging }"
+           @dragover.prevent="isDragging = true"
+           @dragleave.prevent="isDragging = false"
+           @drop.prevent="isDragging = false; handleDrop($event)"
+           @click="$refs.fileInput.click()">
+        <svg class="w-12 h-12 mx-auto text-slate-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+        </svg>
+        <p class="text-slate-300 font-medium">Arraste seu arquivo <span class="text-violet-400">.docx</span> aqui</p>
+        <p class="text-slate-500 text-sm mt-1">ou clique para selecionar</p>
+        <input type="file" accept=".docx" class="hidden" x-ref="fileInput" @change="handleFileInput($event)">
+      </div>
+
+      <p class="mt-6 text-xs text-slate-600">100% local · Nenhuma foto sai do seu computador · Grátis para sempre</p>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       ESTADO 2: PROCESSANDO
+       ══════════════════════════════════════════════════════════════════ -->
+  <div x-show="state === 'processing'" x-transition.opacity.duration.300ms
+       class="min-h-screen flex flex-col items-center justify-center p-6">
+    <div class="spinner mb-6"></div>
+    <h2 class="text-xl font-semibold text-white mb-2">Processando documento...</h2>
+    <p class="text-slate-400 text-sm">Extraindo imagens e detectando rostos com IA</p>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       ESTADO 3: GALERIA
+       ══════════════════════════════════════════════════════════════════ -->
+  <div x-show="state === 'gallery' || state === 'generating'" x-transition.opacity.duration.300ms>
+
+    <!-- Top Bar -->
+    <header class="fixed top-0 left-0 right-0 z-40 bg-slate-900/90 backdrop-blur-xl border-b border-slate-700/50 shadow-md">
+      <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between flex-wrap gap-3">
+        <!-- Título -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-violet-600/20 rounded-xl flex items-center justify-center">
+            <svg class="w-5 h-5 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold text-white">Anonimizador LGPD</h1>
+            <p class="text-xs text-slate-500 truncate max-w-[200px]" x-text="originalName"></p>
+          </div>
+        </div>
+
+        <!-- Controles -->
+        <div class="flex items-center gap-6">
+          <!-- Slider de tamanho -->
+          <div class="flex items-center gap-2 text-sm text-slate-400">
+            <span>Pincel:</span>
+            <input type="range" x-model.number="brushSize" min="15" max="300" class="w-28">
+            <span class="w-12 text-right font-mono text-xs text-violet-400 font-semibold" x-text="brushSize + 'px'"></span>
+          </div>
+          <!-- Instruções -->
+          <div class="hidden lg:block text-xs text-slate-400 leading-relaxed bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700/50">
+            <span class="text-emerald-400 font-medium">Clique na foto</span> para adicionar ·
+            <span class="text-red-400 font-medium">Clique na bolinha</span> para remover
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Grid de Imagens -->
+    <main class="pt-20 pb-28 px-4 md:px-6">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <template x-for="(img, index) in images" :key="img.filename">
+          <div class="group bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-700/40 hover:border-violet-500/40 transition-all duration-300 shadow-lg">
+            
+            <!-- Imagem + Camada de Bolinhas -->
+            <div class="relative cursor-crosshair select-none overflow-hidden"
+                 @click="addCircle(index, $event)"
+                 @mousemove="updatePreview(index, $event)"
+                 @mouseleave="preview.show = false">
+              <img :src="'/api/session/' + sessionId + '/image/' + img.filename"
+                   class="w-full block select-none pointer-events-none" loading="lazy">
+
+              <!-- Camada de Círculos em HTML com Posicionamento Responsivo -->
+              <div class="absolute inset-0 w-full h-full pointer-events-none">
+                <template x-for="circle in img.circles" :key="circle.id">
+                  <div class="absolute rounded-full bg-black ring-2 ring-violet-500/70 hover:bg-red-600/90 hover:ring-red-400 cursor-pointer pointer-events-auto transition-all duration-150 flex items-center justify-center group/circle shadow-2xl"
+                       :style="`
+                         left: ${(circle.cx / img.width) * 100}%;
+                         top: ${(circle.cy / img.height) * 100}%;
+                         width: ${(circle.r * 2 / img.width) * 100}%;
+                         height: ${(circle.r * 2 / img.height) * 100}%;
+                         transform: translate(-50%, -50%);
+                       `"
+                       @click.stop="removeCircle(index, circle.id)"
+                       title="Clique para remover este círculo">
+                    <span class="text-white text-xs font-bold opacity-0 group-hover/circle:opacity-100 select-none">✕</span>
+                  </div>
+                </template>
+
+                <!-- Preview do Pincel sob o cursor -->
+                <div x-show="preview.show && preview.imgIndex === index"
+                     class="absolute rounded-full border-2 border-dashed border-white pointer-events-none opacity-70"
+                     :style="`
+                       left: ${(preview.cx / img.width) * 100}%;
+                       top: ${(preview.cy / img.height) * 100}%;
+                       width: ${(brushSize * 2 / img.width) * 100}%;
+                       height: ${(brushSize * 2 / img.height) * 100}%;
+                       transform: translate(-50%, -50%);
+                     `">
+                </div>
+              </div>
+            </div>
+
+            <!-- Barra de informações inferior -->
+            <div class="px-4 py-2.5 flex items-center justify-between border-t border-slate-700/40 bg-slate-900/40">
+              <span class="text-xs text-slate-400 font-mono truncate" x-text="img.filename"></span>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-md"
+                      :class="img.circles.length > 0 ? 'text-violet-400 bg-violet-500/10' : 'text-slate-500'"
+                      x-text="img.circles.length + ' rosto(s)'"></span>
+                <!-- Botão expandir -->
+                <button @click.stop="openModal(index)"
+                        class="p-1.5 rounded-lg hover:bg-slate-700/50 transition-all text-slate-400 hover:text-white"
+                        title="Ampliar foto">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </template>
+      </div>
+    </main>
+
+    <!-- Bottom Bar -->
+    <footer class="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/90 backdrop-blur-xl border-t border-slate-700/50 shadow-2xl">
+      <div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between flex-wrap gap-3">
+        <div class="text-sm text-slate-400">
+          <span class="text-violet-400 font-bold text-base" x-text="totalCircles"></span> rostos censurados em
+          <span class="text-white font-bold" x-text="imagesWithCircles"></span> de
+          <span class="text-white font-bold" x-text="images.length"></span> imagens
+        </div>
+        <button @click="generate()" :disabled="state === 'generating'"
+                class="px-7 py-2.5 bg-violet-600 hover:bg-violet-500 disabled:bg-slate-700 disabled:text-slate-400 text-white font-semibold rounded-xl transition-all duration-200 flex items-center gap-2 shadow-lg shadow-violet-600/30 text-sm">
+          <template x-if="state !== 'generating'">
+            <span class="flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Gerar Documento Anonimizado
+            </span>
+          </template>
+          <template x-if="state === 'generating'">
+            <span class="flex items-center gap-2">
+              <div class="spinner-sm"></div>
+              Gerando Word final...
+            </span>
+          </template>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       MODAL — Edição ampliada
+       ══════════════════════════════════════════════════════════════════ -->
+  <div x-show="modal.show" x-cloak x-transition.opacity.duration.200ms
+       class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 md:p-8"
+       @keydown.escape.window="modal.show && closeModal()"
+       @keydown.right.window="modal.show && nextImage()"
+       @keydown.left.window="modal.show && prevImage()">
+
+    <!-- Backdrop click to close -->
+    <div class="absolute inset-0" @click="closeModal()"></div>
+
+    <div class="relative max-w-6xl w-full max-h-[92vh] flex flex-col bg-slate-900 rounded-2xl overflow-hidden border border-slate-700/60 shadow-2xl" @click.stop>
+
+      <!-- Modal header -->
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-700/50 bg-slate-900/80 shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-mono text-slate-300" x-text="modal.imgIndex >= 0 ? images[modal.imgIndex]?.filename : ''"></span>
+          <span class="text-xs text-violet-400 font-semibold px-2 py-0.5 rounded bg-violet-500/10"
+                x-text="modal.imgIndex >= 0 ? (images[modal.imgIndex]?.circles.length || 0) + ' rosto(s)' : ''"></span>
+        </div>
+        <div class="flex items-center gap-4">
+          <!-- Slider no modal -->
+          <div class="flex items-center gap-2 text-sm text-slate-400">
+            <span class="text-xs">Pincel:</span>
+            <input type="range" x-model.number="brushSize" min="15" max="300" class="w-24">
+            <span class="w-12 text-right font-mono text-xs text-violet-400 font-semibold" x-text="brushSize + 'px'"></span>
+          </div>
+          <!-- Navegação -->
+          <div class="text-xs text-slate-400 font-mono">
+            <span x-text="(modal.imgIndex + 1) + ' / ' + images.length"></span>
+          </div>
+          <button @click="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-700/50 text-slate-400 hover:text-white transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal body -->
+      <div class="overflow-auto flex-1 p-4 flex items-center justify-center bg-slate-950/60">
+        <template x-if="modal.show && modal.imgIndex >= 0">
+          <div class="relative cursor-crosshair mx-auto w-fit select-none overflow-hidden"
+               @click="addCircle(modal.imgIndex, $event)"
+               @mousemove="updatePreview(modal.imgIndex, $event)"
+               @mouseleave="preview.show = false">
+            <img :src="'/api/session/' + sessionId + '/image/' + images[modal.imgIndex].filename"
+                 class="max-w-full max-h-[75vh] object-contain rounded-lg block select-none pointer-events-none shadow-xl">
+
+            <!-- Camada de Círculos no Modal -->
+            <div class="absolute inset-0 w-full h-full pointer-events-none">
+              <template x-for="circle in images[modal.imgIndex].circles" :key="circle.id">
+                <div class="absolute rounded-full bg-black ring-2 ring-violet-500/70 hover:bg-red-600/90 hover:ring-red-400 cursor-pointer pointer-events-auto transition-all duration-150 flex items-center justify-center group/circle shadow-2xl"
+                     :style="`
+                       left: ${(circle.cx / images[modal.imgIndex].width) * 100}%;
+                       top: ${(circle.cy / images[modal.imgIndex].height) * 100}%;
+                       width: ${(circle.r * 2 / images[modal.imgIndex].width) * 100}%;
+                       height: ${(circle.r * 2 / images[modal.imgIndex].height) * 100}%;
+                       transform: translate(-50%, -50%);
+                     `"
+                     @click.stop="removeCircle(modal.imgIndex, circle.id)"
+                     title="Clique para remover este círculo">
+                  <span class="text-white text-xs font-bold opacity-0 group-hover/circle:opacity-100 select-none">✕</span>
+                </div>
+              </template>
+
+              <!-- Preview do Pincel no Modal -->
+              <div x-show="preview.show && preview.imgIndex === modal.imgIndex"
+                   class="absolute rounded-full border-2 border-dashed border-white pointer-events-none opacity-70"
+                   :style="`
+                     left: ${(preview.cx / images[modal.imgIndex].width) * 100}%;
+                     top: ${(preview.cy / images[modal.imgIndex].height) * 100}%;
+                     width: ${(brushSize * 2 / images[modal.imgIndex].width) * 100}%;
+                     height: ${(brushSize * 2 / images[modal.imgIndex].height) * 100}%;
+                     transform: translate(-50%, -50%);
+                   `">
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Prev / Next buttons -->
+      <button x-show="modal.imgIndex > 0" @click="prevImage()"
+              class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-slate-800/80 hover:bg-slate-700 rounded-full flex items-center justify-center text-white transition-all shadow-lg border border-slate-700">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </button>
+      <button x-show="modal.imgIndex < images.length - 1" @click="nextImage()"
+              class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-slate-800/80 hover:bg-slate-700 rounded-full flex items-center justify-center text-white transition-all shadow-lg border border-slate-700">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       ALPINE.JS — Lógica da aplicação
+       ══════════════════════════════════════════════════════════════════ -->
+  <script>
+    function app() {
+      return {
+        state: 'upload',       // upload | processing | gallery | generating
+        sessionId: null,
+        originalName: '',
+        images: [],
+        brushSize: 60,
+        isDragging: false,
+
+        // Preview circle
+        preview: { show: false, imgIndex: -1, cx: 0, cy: 0 },
+
+        // Modal
+        modal: { show: false, imgIndex: -1 },
+
+        // ── Computed ──
+        get totalCircles() {
+          return this.images.reduce((sum, img) => sum + img.circles.length, 0);
+        },
+        get imagesWithCircles() {
+          return this.images.filter(img => img.circles.length > 0).length;
+        },
+
+        // ── Upload ──
+        async handleDrop(event) {
+          const file = event.dataTransfer.files[0];
+          if (file && file.name.endsWith('.docx')) await this.uploadFile(file);
+        },
+        async handleFileInput(event) {
+          const file = event.target.files[0];
+          if (file) await this.uploadFile(file);
+        },
+        async uploadFile(file) {
+          this.state = 'processing';
+          const formData = new FormData();
+          formData.append('file', file);
+          try {
+            const resp = await fetch('/api/upload', { method: 'POST', body: formData });
+            const data = await resp.json();
+            this.sessionId = data.session_id;
+            this.originalName = data.original_name;
+            this.images = data.images;
+            // Auto-ajustar tamanho inicial do pincel baseado na resolução média
+            if (this.images.length > 0) {
+              const avg = this.images.reduce((s, i) => s + Math.min(i.width, i.height), 0) / this.images.length;
+              this.brushSize = Math.max(20, Math.round(avg * 0.04));
+            }
+            this.state = 'gallery';
+          } catch (e) {
+            alert('Erro ao processar o arquivo. Verifique se é um .docx válido.');
+            this.state = 'upload';
+          }
+        },
+
+        // ── Circles ──
+        addCircle(imgIndex, event) {
+          const container = event.currentTarget;
+          const imgEl = container.querySelector('img');
+          if (!imgEl) return;
+          const rect = imgEl.getBoundingClientRect();
+          const imgData = this.images[imgIndex];
+          const scaleX = imgData.width / rect.width;
+          const scaleY = imgData.height / rect.height;
+          const cx = Math.max(0, Math.min(imgData.width, Math.round((event.clientX - rect.left) * scaleX)));
+          const cy = Math.max(0, Math.min(imgData.height, Math.round((event.clientY - rect.top) * scaleY)));
+          imgData.circles.push({
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+            cx, cy,
+            r: this.brushSize,
+          });
+        },
+        removeCircle(imgIndex, circleId) {
+          this.images[imgIndex].circles = this.images[imgIndex].circles.filter(c => c.id !== circleId);
+        },
+
+        // ── Preview ──
+        updatePreview(imgIndex, event) {
+          const container = event.currentTarget;
+          const imgEl = container.querySelector('img');
+          if (!imgEl) return;
+          const rect = imgEl.getBoundingClientRect();
+          const imgData = this.images[imgIndex];
+          const scaleX = imgData.width / rect.width;
+          const scaleY = imgData.height / rect.height;
+          this.preview = {
+            show: true,
+            imgIndex,
+            cx: Math.max(0, Math.min(imgData.width, Math.round((event.clientX - rect.left) * scaleX))),
+            cy: Math.max(0, Math.min(imgData.height, Math.round((event.clientY - rect.top) * scaleY))),
+          };
+        },
+
+        // ── Modal ──
+        openModal(imgIndex) { this.modal = { show: true, imgIndex }; },
+        closeModal() { this.modal.show = false; },
+        nextImage() { if (this.modal.imgIndex < this.images.length - 1) this.modal.imgIndex++; },
+        prevImage() { if (this.modal.imgIndex > 0) this.modal.imgIndex--; },
+
+        // ── Gerar documento ──
+        async generate() {
+          this.state = 'generating';
+          try {
+            const resp = await fetch('/api/generate/' + this.sessionId, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                images: this.images,
+                original_name: this.originalName,
+              }),
+            });
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = this.originalName.replace('.docx', '_anonimizado.docx');
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            this.state = 'gallery';
+          } catch (e) {
+            alert('Erro ao gerar o documento.');
+            this.state = 'gallery';
+          }
+        },
+      };
+    }
+  </script>
+
+</body>
+</html>

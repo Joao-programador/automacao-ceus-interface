@@ -1,0 +1,101 @@
+{% if not flight.valid %}
+<div role="alert" class="rounded-lg border p-3 text-xs font-medium status-error flex items-start gap-2">
+  <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  </svg>
+  <span>{{ flight.error }}</span>
+</div>
+{% else %}
+<div class="space-y-2.5">
+  {% if flight.has_locks %}
+  <div role="alert" class="rounded-lg border p-3 text-xs status-warning space-y-1.5">
+    <div class="font-bold flex items-center gap-1.5">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+      </svg>
+      <span>Arquivo aberto detectado (feche o Excel ou Word antes de gerar)</span>
+    </div>
+    <ul class="space-y-0.5 pl-5 list-disc font-mono text-[11px]">
+      {% for lk in flight.locks %}
+      <li>{{ lk.area }}: {{ lk.name }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <!-- Planilha Mestre -->
+  <div class="surface-panel border rounded-lg p-2.5 flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <p class="text-xs font-semibold">Planilha Mestre (.xlsx)</p>
+      {% if flight.planilhas.ok %}
+      <p class="text-[11px] font-mono truncate mt-0.5" style="color: var(--text-secondary);"
+         title="{{ flight.planilhas.master_file }}">
+        {{ flight.planilhas.master_file }}
+      </p>
+      {% else %}
+      <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">
+        Nenhuma planilha .xlsx em <span class="font-mono">entradas/planilhas/{{ flight.mes_ano }}/</span>
+      </p>
+      {% endif %}
+    </div>
+    <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-md border {{ 'status-success' if flight.planilhas.ok else 'status-error' }}">
+      {{ 'Pronto' if flight.planilhas.ok else 'Ausente' }}
+    </span>
+  </div>
+
+  <!-- Fotos por CEU -->
+  <div class="surface-panel border rounded-lg p-2.5 space-y-2">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-xs font-semibold">Fotos por CEU</p>
+        <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">
+          {% if flight.fotos.exists %}
+            <span class="font-mono font-semibold">{{ flight.fotos.total }}</span> foto(s) em
+            <span class="font-mono font-semibold">{{ flight.fotos.ceus | length }}</span> pasta(s)
+          {% else %}
+            Pasta <span class="font-mono">entradas/fotos/{{ flight.mes_ano }}/</span> não encontrada
+          {% endif %}
+        </p>
+      </div>
+      <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-md border {{ 'status-success' if flight.fotos.ok else 'status-warning' }}">
+        {{ 'Pronto' if flight.fotos.ok else 'Sem fotos' }}
+      </span>
+    </div>
+
+    {% if flight.fotos.ceus %}
+    <div class="flex flex-wrap gap-1.5 pt-1 border-t" style="border-color: var(--border-divider);">
+      {% for ceu in flight.fotos.ceus %}
+      <span class="text-[11px] font-mono px-2 py-0.5 rounded-md border {{ 'surface-recessed' if ceu.count > 0 else 'status-warning' }}">
+        {{ ceu.name }}: {{ ceu.count }}
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- VIL Digital -->
+  <div class="surface-panel border rounded-lg p-2.5 flex items-start justify-between gap-2">
+    <div class="min-w-0">
+      <p class="text-xs font-semibold">VIL Digital (PDFs Anexo III P4)</p>
+      <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">
+        {% if flight.vil_digital.exists %}
+          <span class="font-mono font-semibold">{{ flight.vil_digital.count }}</span> arquivo(s) em
+          <span class="font-mono">entradas/vil_digital/{{ flight.mes_ano }}/</span>
+        {% else %}
+          Pasta <span class="font-mono">entradas/vil_digital/{{ flight.mes_ano }}/</span> não encontrada
+        {% endif %}
+      </p>
+    </div>
+    <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-md border {{ 'status-success' if flight.vil_digital.ok else 'status-info' }}">
+      {{ 'Pronto' if flight.vil_digital.ok else 'Vazio' }}
+    </span>
+  </div>
+
+  <div class="text-[11px] flex items-center justify-between px-1" style="color: var(--text-secondary);">
+    <span>Competência verificada: <strong class="font-mono">{{ flight.mes_ano }}</strong></span>
+    <span>Saídas atuais: <strong class="font-mono">{{ flight.saidas.count }}</strong></span>
+  </div>
+</div>
+{% endif %}

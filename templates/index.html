@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Central Operacional CEUs | SPP</title>
+  <link rel="icon" href="data:,">
+
+  <!-- Prevent theme flash before paint -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ceu-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Fonts: Plus Jakarta Sans + IBM Plex Sans + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- HTMX 1.9.10 -->
+  <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+  <!-- Alpine.js 3.x -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- GSAP 3.12.5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <!-- Three.js 0.160.0 Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg-canvas: #ECEAE4;
+      --bg-panel: #F8F7F4;
+      --bg-recessed: #EFEDE7;
+      --border-divider: #D5D1C7;
+      --border-control: #8B8579;
+      --text-primary: #1C2026;
+      --text-secondary: #4A505A;
+      --accent: #A33E2E;
+      --accent-hover: #8C3325;
+      --accent-label: #A33E2E;
+      --accent-soft: rgba(163, 62, 46, 0.10);
+      --status-success-fg: #156E4B;
+      --status-success-bg: #E6F4EE;
+      --status-success-border: #9FD4BE;
+      --status-warning-fg: #8A580B;
+      --status-warning-bg: #FDF4E3;
+      --status-warning-border: #E8C787;
+      --status-info-fg: #1E5693;
+      --status-info-bg: #E8F1FA;
+      --status-info-border: #A8CBEB;
+      --status-error-fg: #B22828;
+      --status-error-bg: #FDEAEA;
+      --status-error-border: #E5A4A4;
+      --status-ok-fg: #156E4B;
+      --status-ok-bg: #E6F4EE;
+      --status-warn-fg: #8A580B;
+      --status-warn-bg: #FDF4E3;
+      --status-err-fg: #B22828;
+      --status-err-bg: #FDEAEA;
+      --glass-bg: rgba(248, 247, 244, 0.88);
+      --glass-border: rgba(139, 133, 121, 0.45);
+      --shadow-elevated: 0 18px 40px -12px rgba(28, 32, 38, 0.18);
+      --console-bg: #161C24;
+      --console-fg: #E6EDF3;
+      --console-muted: #9BA7B4;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0E1319;
+      --bg-panel: #161C24;
+      --bg-recessed: #1E2631;
+      --border-divider: #2D3746;
+      --border-control: #6C7A8E;
+      --text-primary: #F1EFEA;
+      --text-secondary: #B4BDC9;
+      --accent: #B84230;
+      --accent-hover: #CE4E3A;
+      --accent-label: #E8826F;
+      --accent-soft: rgba(232, 130, 111, 0.14);
+      --status-success-fg: #4CD49A;
+      --status-success-bg: rgba(21, 110, 75, 0.24);
+      --status-success-border: rgba(76, 212, 154, 0.38);
+      --status-warning-fg: #E8B24D;
+      --status-warning-bg: rgba(138, 88, 11, 0.24);
+      --status-warning-border: rgba(232, 178, 77, 0.38);
+      --status-info-fg: #66AEF2;
+      --status-info-bg: rgba(30, 86, 147, 0.26);
+      --status-info-border: rgba(102, 174, 242, 0.38);
+      --status-error-fg: #F07171;
+      --status-error-bg: rgba(178, 40, 40, 0.26);
+      --status-error-border: rgba(240, 113, 113, 0.38);
+      --status-ok-fg: #4CD49A;
+      --status-ok-bg: rgba(21, 110, 75, 0.24);
+      --status-warn-fg: #E8B24D;
+      --status-warn-bg: rgba(138, 88, 11, 0.24);
+      --status-err-fg: #F07171;
+      --status-err-bg: rgba(178, 40, 40, 0.26);
+      --glass-bg: rgba(22, 28, 36, 0.86);
+      --glass-border: rgba(108, 122, 142, 0.45);
+      --shadow-elevated: 0 20px 44px -12px rgba(0, 0, 0, 0.55);
+      --console-bg: #0B0F14;
+      --console-fg: #E6EDF3;
+      --console-muted: #9BA7B4;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    }
+
+    [x-cloak] { display: none !important; }
+
+    *:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .surface-panel {
+      background-color: var(--bg-panel);
+      border-color: var(--border-divider);
+      color: var(--text-primary);
+    }
+
+    .surface-recessed {
+      background-color: var(--bg-recessed);
+      border-color: var(--border-divider);
+      color: var(--text-primary);
+    }
+
+    .surface-glass {
+      background-color: var(--glass-bg);
+      border-color: var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-primary);
+    }
+
+    .elevated-shadow {
+      box-shadow: var(--shadow-elevated);
+    }
+
+    .control-input {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-control);
+      color: var(--text-primary);
+    }
+
+    .control-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border: 1px solid transparent;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-recessed);
+      color: var(--text-primary);
+      border: 1px solid var(--border-control);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .status-success {
+      color: var(--status-success-fg);
+      background-color: var(--status-success-bg);
+      border-color: var(--status-success-border);
+    }
+    .status-warning {
+      color: var(--status-warning-fg);
+      background-color: var(--status-warning-bg);
+      border-color: var(--status-warning-border);
+    }
+    .status-info {
+      color: var(--status-info-fg);
+      background-color: var(--status-info-bg);
+      border-color: var(--status-info-border);
+    }
+    .status-error {
+      color: var(--status-error-fg);
+      background-color: var(--status-error-bg);
+      border-color: var(--status-error-border);
+    }
+
+    /* HTMX Indicators */
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator { display: inline-flex; }
+    .htmx-request.htmx-indicator { display: inline-flex; }
+
+    /* Spinners */
+    .spinner-ring {
+      border: 2.5px solid var(--border-divider);
+      border-top-color: var(--accent);
+      border-radius: 9999px;
+      animation: ceu-spin 0.75s linear infinite;
+    }
+    .spinner-ring-light {
+      border: 2.5px solid rgba(255, 255, 255, 0.32);
+      border-top-color: #FFFFFF;
+      border-radius: 9999px;
+      animation: ceu-spin 0.75s linear infinite;
+    }
+    @keyframes ceu-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Range slider (LGPD Brush) */
+    input[type="range"].ceu-range {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].ceu-range::-webkit-slider-runnable-track {
+      height: 6px;
+      background: var(--border-control);
+      border-radius: 4px;
+    }
+    input[type="range"].ceu-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-panel);
+    }
+    input[type="range"].ceu-range::-moz-range-track {
+      height: 6px;
+      background: var(--border-control);
+      border-radius: 4px;
+    }
+    input[type="range"].ceu-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-panel);
+    }
+
+    /* Dropzone */
+    .upload-zone {
+      border: 2px dashed var(--border-control);
+      background-color: var(--bg-recessed);
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    /* Scrollbar */
+    .ceu-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .ceu-scroll::-webkit-scrollbar-track { background: transparent; }
+    .ceu-scroll::-webkit-scrollbar-thumb { background: var(--border-control); border-radius: 6px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body x-data="commandCenter()"
+      x-init="init()"
+      @keydown.escape.window="handleEscape()"
+      @ceu-config-saved.window="onConfigSaved($event.detail)"
+      @ceu-model-loaded.window="onModelLoaded()"
+      @ceu-model-error.window="onModelError($event.detail)"
+      @ceu-camera-changed.window="activePreset = ($event.detail && $event.detail.preset) ? $event.detail.preset : activePreset"
+      @ceu-xray-changed.window="xrayEnabled = !!($event.detail && $event.detail.enabled)"
+      @ceu-autoorbit-changed.window="autoOrbit = !!($event.detail && $event.detail.enabled)"
+      @ceu-outputs-list.window="onOutputsList($event.detail)"
+      @open-lgpd-output.window="lgpdLoadFromOutput($event.detail.mesAno, $event.detail.filename)"
+      class="min-h-screen antialiased selection:bg-[var(--accent-soft)]">
+
+  <!-- Initial structured data from server -->
+  <script type="application/json" id="initial-vistoriadores">{{ config.vistoriadores | tojson }}</script>
+
+  <!-- PERSISTENT 3D STAGE (OUTSIDE ALL HTMX SWAP TARGETS) -->
+  <canvas id="ceu-viewport"
+          class="fixed inset-0 w-full h-full z-0"
+          aria-label="Maquete 3D interativa do CEU Arranjo Paralelo"></canvas>
+
+  <!-- TOP NAVIGATION BAR (Compact Operational Header) -->
+  <header x-show="activeTab !== 'apresentacao'"
+          class="fixed top-0 left-0 right-0 z-30 surface-panel border-b transition-colors duration-200">
+    <div class="px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+             style="background-color: var(--accent); color: #FFFFFF;">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 21h18M4 21V7l8-4 8 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-sm sm:text-base tracking-tight truncate">
+              Central Operacional CEUs
+            </h1>
+            <span class="hidden sm:inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-md border surface-recessed"
+                  style="color: var(--text-secondary);">SPP</span>
+          </div>
+          <p class="text-[11px] truncate hidden md:block" style="color: var(--text-secondary);">
+            Vistoria P1 e P4, Anonimização LGPD e Maquete 3D
+          </p>
+        </div>
+      </div>
+
+      <!-- Primary Mode Tabs -->
+      <nav role="tablist" aria-label="Módulos da Central"
+           class="flex items-center gap-1 p-1 rounded-lg border surface-recessed order-3 lg:order-2 w-full lg:w-auto">
+        <button type="button" role="tab"
+                :aria-selected="activeTab === 'relatorios'"
+                @click="setTab('relatorios')"
+                class="flex-1 lg:flex-initial min-h-[44px] lg:min-h-[36px] px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5"
+                :style="activeTab === 'relatorios' ? 'background-color: var(--accent); color: #FFFFFF;' : 'color: var(--text-primary);'">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span class="sm:hidden">Relatórios</span>
+          <span class="hidden sm:inline">Relatórios P1/P4</span>
+        </button>
+
+        <button type="button" role="tab"
+                :aria-selected="activeTab === 'lgpd'"
+                @click="setTab('lgpd')"
+                class="flex-1 lg:flex-initial min-h-[44px] lg:min-h-[36px] px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5"
+                :style="activeTab === 'lgpd' ? 'background-color: var(--accent); color: #FFFFFF;' : 'color: var(--text-primary);'">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+          <span class="sm:hidden">LGPD</span>
+          <span class="hidden sm:inline">Anonimizador LGPD</span>
+        </button>
+
+        <button type="button" role="tab"
+                :aria-selected="activeTab === 'apresentacao'"
+                @click="setTab('apresentacao')"
+                class="flex-1 lg:flex-initial min-h-[44px] lg:min-h-[36px] px-2 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-colors flex items-center justify-center gap-1 sm:gap-1.5"
+                :style="activeTab === 'apresentacao' ? 'background-color: var(--accent); color: #FFFFFF;' : 'color: var(--text-primary);'">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+          </svg>
+          <span class="sm:hidden">Maquete 3D</span>
+          <span class="hidden sm:inline">Apresentação 3D</span>
+        </button>
+      </nav>
+
+      <!-- Utility Controls: Active Month, Folder Structure, Theme Toggle -->
+      <div class="flex items-center gap-2 order-2 lg:order-3">
+        <div id="mes-indicator"
+             class="px-2.5 py-1.5 rounded-lg border surface-recessed flex items-center gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider font-semibold hidden sm:inline"
+                style="color: var(--text-secondary);">Mês</span>
+          <span class="font-mono text-xs sm:text-sm font-semibold" x-text="activeMesAno"></span>
+        </div>
+
+        <button type="button"
+                @click="showStructure = true"
+                title="Ver estrutura de pastas exigida"
+                aria-label="Ver estrutura de pastas exigida"
+                class="btn-secondary min-h-[44px] lg:min-h-[36px] min-w-[44px] lg:min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+          </svg>
+          <span class="hidden sm:inline">Pastas</span>
+        </button>
+
+        <button type="button"
+                @click="toggleTheme()"
+                :aria-label="theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'"
+                :title="theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'"
+                class="btn-secondary min-h-[44px] lg:min-h-[36px] min-w-[44px] lg:min-w-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+          <template x-if="theme === 'light'">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+          </template>
+          <template x-if="theme === 'dark'">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+          </template>
+          <span class="hidden xl:inline" x-text="theme === 'light' ? 'Escuro' : 'Claro'"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PRESENTATION EXIT BAR (Glass element 1 of 2 allowed) -->
+  <div x-show="activeTab === 'apresentacao'" x-cloak
+       class="fixed top-4 left-4 right-4 sm:right-auto z-30 pointer-events-none flex items-center justify-between gap-3">
+    <div class="pointer-events-auto surface-glass elevated-shadow border rounded-xl px-3.5 py-2 flex items-center gap-3">
+      <div>
+        <p class="font-display text-sm font-bold">Apresentação 3D | Arranjo Paralelo</p>
+        <p class="text-xs" style="color: var(--text-secondary);">Arraste para orbitar e use os presets de câmera</p>
+      </div>
+      <button type="button"
+              @click="exitPresentation()"
+              class="btn-primary min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">
+        Sair (Esc)
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE SHELL -->
+  <div class="relative z-10 pointer-events-none min-h-screen flex flex-col">
+
+    <!-- Mobile 3D Viewport Banner Window (< lg, Relatorios tab) -->
+    <div x-show="activeTab === 'relatorios'"
+         class="lg:hidden h-80 sm:h-72 w-full shrink-0 relative pointer-events-none pt-28">
+      <div class="absolute bottom-2 left-3 right-3 flex justify-center sm:justify-end pointer-events-auto">
+        <!-- Mobile Camera Controls wrap cleanly without horizontal clipping -->
+        <div class="surface-glass elevated-shadow border rounded-xl p-1.5 max-w-full flex flex-wrap items-center justify-center gap-1">
+          <template x-if="modelState === 'loading'">
+            <span class="px-2 py-1 text-[11px] font-medium flex items-center gap-1.5 whitespace-nowrap">
+              <span class="spinner-ring w-3.5 h-3.5 inline-block"></span>
+              3D
+            </span>
+          </template>
+          <template x-if="modelState === 'error'">
+            <span class="px-2 py-1 text-[11px] font-semibold rounded-md border status-error whitespace-nowrap"
+                  x-text="modelError || 'Erro 3D'"></span>
+          </template>
+          <template x-for="preset in cameraPresets" :key="'mob-' + preset.id">
+            <button type="button"
+                    @click="selectPreset(preset.id)"
+                    :aria-pressed="activePreset === preset.id"
+                    class="min-h-[44px] px-2 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors"
+                    :style="activePreset === preset.id ? 'background-color: var(--accent); color: #FFFFFF;' : 'color: var(--text-primary);'">
+              <span class="sm:hidden" x-text="preset.shortLabel || preset.label"></span>
+              <span class="hidden sm:inline" x-text="preset.label"></span>
+            </button>
+          </template>
+          <button type="button"
+                  @click="toggleXRay()"
+                  :aria-pressed="xrayEnabled"
+                  class="min-h-[44px] px-2 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors"
+                  :style="xrayEnabled ? 'background-color: var(--accent); color: #FFFFFF; border-color: transparent;' : 'border-color: var(--border-control); color: var(--text-primary);'">
+            Raio-X
+          </button>
+          <button type="button"
+                  @click="toggleAutoOrbit()"
+                  :aria-pressed="autoOrbit"
+                  class="min-h-[44px] px-2 sm:px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors"
+                  :style="autoOrbit ? 'background-color: var(--accent); color: #FFFFFF; border-color: transparent;' : 'border-color: var(--border-control); color: var(--text-primary);'">
+            <span class="sm:hidden">Órbita</span>
+            <span class="hidden sm:inline">Auto-órbita</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Top Header Spacer when in LGPD mode (< lg) -->
+    <div x-show="activeTab === 'lgpd'" class="lg:hidden h-[126px] sm:h-[116px] shrink-0"></div>
+
+    <!-- LEFT OPERATIONAL DOCK -->
+    <aside x-show="activeTab !== 'apresentacao'"
+           x-transition:enter="transition ease-out duration-200"
+           x-transition:enter-start="opacity-0 -translate-x-3"
+           x-transition:enter-end="opacity-100 translate-x-0"
+           class="pointer-events-auto w-full lg:fixed lg:top-[68px] lg:left-4 lg:bottom-4 transition-[width] duration-200 flex flex-col px-3 pb-6 lg:px-0 lg:pb-0"
+           :class="activeTab === 'lgpd' ? 'lg:w-[920px] lg:max-w-[calc(100vw-2rem)]' : 'lg:w-[464px] xl:w-[524px] lg:max-w-[calc(100vw-2rem)]'">
+
+      <div class="surface-panel elevated-shadow border rounded-xl flex flex-col flex-1 min-h-0 overflow-hidden">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: RELATORIOS P1/P4                                         -->
+        <!-- =============================================================== -->
+        <div x-show="activeTab === 'relatorios'" class="flex-1 overflow-y-auto ceu-scroll p-4 sm:p-5 space-y-5">
+
+          <!-- Card 1: Configuracao Mensal & Vistoriadores -->
+          <section aria-labelledby="sec-config-title" class="surface-recessed border rounded-xl p-4 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="sec-config-title" class="font-display font-bold text-sm sm:text-base flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0" style="color: var(--accent-label);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                1. Competência e Equipe
+              </h2>
+              <span class="text-xs font-mono" style="color: var(--text-secondary);" x-text="ceus.length + ' CEUs'"></span>
+            </div>
+
+            <form hx-post="/api/save-config"
+                  hx-target="#form-feedback"
+                  hx-swap="innerHTML"
+                  class="space-y-3">
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-6">
+                  <label for="mes_ano" class="block text-xs font-semibold mb-1" style="color: var(--text-secondary);">
+                    Mês e Ano (AAAA_MM)
+                  </label>
+                  <input type="text"
+                         id="mes_ano"
+                         name="mes_ano"
+                         x-model="mesInput"
+                         value="{{ config.mes_ano }}"
+                         required
+                         pattern="^[0-9]{4}_[0-9]{2}$"
+                         placeholder="2026_10"
+                         hx-get="/api/flight-check"
+                         hx-trigger="keyup changed delay:350ms, ceu-refresh-flight from:body"
+                         hx-target="#flight-check-box"
+                         hx-swap="innerHTML"
+                         class="control-input w-full min-h-[44px] lg:min-h-[38px] rounded-lg px-3 py-2 font-mono text-sm font-semibold">
+                </div>
+
+                <div class="sm:col-span-6 flex items-center gap-2">
+                  <button type="submit"
+                          class="btn-primary w-full min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+                    </svg>
+                    <span>Salvar Config</span>
+                    <span class="htmx-indicator spinner-ring-light w-4 h-4"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Collapsible CEU_VISTORIADORES Editor (x-show keeps inputs in DOM on submit) -->
+              <div class="border rounded-lg surface-panel overflow-hidden">
+                <button type="button"
+                        @click="showVistoriadores = !showVistoriadores"
+                        :aria-expanded="showVistoriadores"
+                        class="w-full min-h-[44px] lg:min-h-[36px] px-3 py-2 flex items-center justify-between text-xs font-semibold text-left transition-colors hover:opacity-90">
+                  <span class="flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" style="color: var(--text-secondary);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>Vistoriadores por CEU</span>
+                  </span>
+                  <svg class="w-4 h-4 transition-transform duration-200" :class="showVistoriadores ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                  </svg>
+                </button>
+
+                <div x-show="showVistoriadores" class="p-3 border-t space-y-2.5" style="border-color: var(--border-divider);">
+                  <div class="space-y-2 max-h-52 overflow-y-auto ceu-scroll pr-1">
+                    <template x-for="(ceu, index) in ceus" :key="index">
+                      <div class="grid grid-cols-12 gap-2 items-center">
+                        <div class="col-span-5">
+                          <input type="text"
+                                 name="ceu_nomes"
+                                 x-model="ceu.nome"
+                                 placeholder="CEU"
+                                 aria-label="Nome do CEU"
+                                 required
+                                 class="control-input w-full min-h-[44px] lg:min-h-[34px] rounded-md px-2.5 py-1 text-xs font-medium uppercase">
+                        </div>
+                        <div class="col-span-6">
+                          <input type="text"
+                                 name="ceu_vistoriadores"
+                                 x-model="ceu.vist"
+                                 placeholder="Vistoriador"
+                                 aria-label="Nome do vistoriador"
+                                 required
+                                 class="control-input w-full min-h-[44px] lg:min-h-[34px] rounded-md px-2.5 py-1 text-xs">
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                          <button type="button"
+                                  @click="ceus.splice(index, 1)"
+                                  title="Remover CEU"
+                                  aria-label="Remover CEU"
+                                  class="min-h-[44px] lg:min-h-[34px] min-w-[44px] lg:min-w-[34px] rounded-md flex items-center justify-center status-error border transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </template>
+                    <p x-show="ceus.length === 0" class="text-xs py-2 text-center" style="color: var(--text-secondary);">
+                      Nenhum CEU cadastrado. Adicione uma unidade abaixo.
+                    </p>
+                  </div>
+
+                  <button type="button"
+                          @click="ceus.push({ nome: '', vist: '' })"
+                          class="btn-secondary w-full min-h-[44px] lg:min-h-[34px] rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Adicionar CEU</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="form-feedback" aria-live="polite"></div>
+            </form>
+          </section>
+
+          <!-- Card 2: Flight Check (Pre-validacao real de entradas) -->
+          <section aria-labelledby="sec-flight-title" class="surface-recessed border rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="sec-flight-title" class="font-display font-bold text-sm sm:text-base flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0" style="color: var(--accent-label);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+                2. Verificação de Entradas
+              </h2>
+              <button type="button"
+                      @click="refreshFlightCheck()"
+                      class="btn-secondary min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Atualizar</span>
+              </button>
+            </div>
+
+            <div id="flight-check-box" aria-live="polite">
+              {% include "partials/flight_check.html" %}
+            </div>
+          </section>
+
+          <!-- Card 3: Selecao Granular e Execucao dos Anexos -->
+          <section aria-labelledby="sec-run-title" class="surface-recessed border rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 id="sec-run-title" class="font-display font-bold text-sm sm:text-base flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0" style="color: var(--accent-label);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                3. Geração de Anexos (P1 e P4)
+              </h2>
+              <button type="button"
+                      @click="toggleAllScripts()"
+                      class="btn-secondary min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold">
+                <span x-text="selectedScripts.length === allScriptIds.length ? 'Desmarcar todos' : 'Marcar todos'"></span>
+              </button>
+            </div>
+
+            <form hx-post="/api/run-scripts"
+                  hx-target="#console-dock"
+                  hx-swap="outerHTML"
+                  class="space-y-3">
+
+              <div class="space-y-2">
+                {% for script in scripts %}
+                <label class="surface-panel border rounded-lg p-2.5 flex items-start gap-3 cursor-pointer transition-colors hover:border-[var(--accent)] min-h-[44px]">
+                  <input type="checkbox"
+                         name="selected_scripts"
+                         value="{{ script.id }}"
+                         x-model="selectedScripts"
+                         class="mt-0.5 w-4 h-4 rounded accent-[var(--accent)] shrink-0">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs sm:text-sm font-semibold">{{ script.label }}</span>
+                      <span class="text-[11px] font-mono hidden sm:inline" style="color: var(--text-secondary);">{{ script.output_prefix }}</span>
+                    </div>
+                    <p class="text-xs mt-0.5" style="color: var(--text-secondary);">{{ script.desc }}</p>
+                  </div>
+                </label>
+                {% endfor %}
+              </div>
+
+              <label class="surface-panel border rounded-lg p-2.5 flex items-start gap-2.5 cursor-pointer min-h-[44px]">
+                <input type="checkbox"
+                       name="clean_selected"
+                       value="1"
+                       checked
+                       class="mt-0.5 w-4 h-4 rounded accent-[var(--accent)] shrink-0">
+                <div class="text-xs">
+                  <span class="font-semibold">Limpar apenas saídas dos anexos marcados</span>
+                  <p style="color: var(--text-secondary);">Arquivos com sufixo <span class="font-mono">_anonimizado.docx</span> são preservados.</p>
+                </div>
+              </label>
+
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <span class="text-xs font-medium" style="color: var(--text-secondary);"
+                      x-text="selectedScripts.length + ' de ' + allScriptIds.length + ' marcados'"></span>
+                <button type="submit"
+                        class="btn-primary min-h-[44px] px-5 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  <span>Gerar Selecionados</span>
+                  <span class="htmx-indicator spinner-ring-light w-4 h-4"></span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Collapsible Execution Console (#console-dock) -->
+            {% include "partials/progress_console.html" %}
+          </section>
+
+          <!-- Card 4: Outputs Gerados -->
+          <section aria-labelledby="sec-outputs-title" class="surface-recessed border rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 id="sec-outputs-title" class="font-display font-bold text-sm sm:text-base flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0" style="color: var(--accent-label);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                </svg>
+                4. Arquivos Gerados (<span class="font-mono" x-text="activeMesAno"></span>)
+              </h2>
+
+              <div class="flex items-center gap-2">
+                <button type="button"
+                        @click="refreshOutputs()"
+                        class="btn-secondary min-h-[44px] lg:min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                  </svg>
+                  <span>Atualizar</span>
+                </button>
+                <button type="button"
+                        hx-post="/api/open-folder"
+                        hx-include="#mes_ano"
+                        hx-target="#open-folder-feedback"
+                        hx-swap="innerHTML"
+                        class="btn-secondary min-h-[44px] lg:min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                  </svg>
+                  <span>Abrir pasta</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="open-folder-feedback" aria-live="polite"></div>
+
+            <div id="outputs-box"
+                 hx-get="/api/outputs"
+                 hx-trigger="ceu-refresh-outputs from:body"
+                 hx-include="#mes_ano"
+                 hx-target="#outputs-box"
+                 hx-swap="innerHTML"
+                 aria-live="polite">
+              {% include "partials/outputs_list.html" %}
+            </div>
+          </section>
+
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: ANONIMIZADOR LGPD                                        -->
+        <!-- =============================================================== -->
+        <div x-show="activeTab === 'lgpd'" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+
+          <!-- LGPD State: UPLOAD / PICKER -->
+          <div x-show="lgpd.state === 'upload'" class="flex-1 overflow-y-auto ceu-scroll p-5 sm:p-6 space-y-6">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 class="font-display font-bold text-lg sm:text-xl">Anonimizador Facial LGPD</h2>
+                <p class="text-xs sm:text-sm mt-1" style="color: var(--text-secondary);">
+                  Detecta rostos localmente via YuNet ONNX e permite ajuste manual de tarjas antes de salvar o .docx final.
+                </p>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-md border surface-recessed" style="color: var(--text-secondary);">
+                100% local
+              </span>
+            </div>
+
+            <div x-show="lgpd.errorMsg" class="p-3 rounded-lg border status-error text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
+              <span x-text="lgpd.errorMsg"></span>
+              <button type="button" @click="lgpd.errorMsg = ''" class="underline text-xs font-semibold">Fechar</button>
+            </div>
+
+            <!-- Drag and Drop Upload Zone -->
+            <div class="upload-zone rounded-xl p-8 sm:p-10 text-center cursor-pointer"
+                 :class="{ 'dragover': lgpd.isDragging }"
+                 @dragover.prevent="lgpd.isDragging = true"
+                 @dragleave.prevent="lgpd.isDragging = false"
+                 @drop.prevent="lgpd.isDragging = false; lgpdHandleDrop($event)"
+                 @click="$refs.lgpdFileInput.click()"
+                 role="button"
+                 tabindex="0"
+                 @keydown.enter.prevent="$refs.lgpdFileInput.click()"
+                 @keydown.space.prevent="$refs.lgpdFileInput.click()">
+              <svg class="w-10 h-10 mx-auto mb-3" style="color: var(--accent-label);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+              </svg>
+              <p class="text-sm sm:text-base font-semibold">
+                Arraste um arquivo <span class="font-mono" style="color: var(--accent-label);">.docx</span> aqui
+              </p>
+              <p class="text-xs mt-1" style="color: var(--text-secondary);">
+                ou clique para selecionar do computador
+              </p>
+              <input type="file" accept=".docx" class="hidden" x-ref="lgpdFileInput" @change="lgpdHandleFileInput($event)">
+            </div>
+
+            <!-- Quick Picker of .docx Outputs from Current Month -->
+            <div class="surface-recessed border rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display font-bold text-sm">
+                  Atalho: Documentos .docx da Pasta <span class="font-mono" x-text="activeMesAno"></span>
+                </h3>
+                <button type="button"
+                        @click="refreshOutputs()"
+                        class="btn-secondary min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold">
+                  Atualizar lista
+                </button>
+              </div>
+
+              <template x-if="lgpd.availableDocx.length === 0">
+                <p class="text-xs py-3 text-center surface-panel border rounded-lg" style="color: var(--text-secondary);">
+                  Nenhum arquivo .docx encontrado em saidas/<span class="font-mono" x-text="activeMesAno"></span>/. Gere os anexos na aba Relatórios P1/P4 ou envie um arquivo acima.
+                </p>
+              </template>
+
+              <div x-show="lgpd.availableDocx.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <template x-for="doc in lgpd.availableDocx" :key="doc.name">
+                  <div class="surface-panel border rounded-lg p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-mono font-semibold truncate" x-text="doc.name"></p>
+                      <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">
+                        <span x-text="doc.size_kb + ' KB'"></span>
+                        <template x-if="doc.is_anonymized">
+                          <span class="ml-1.5 px-1.5 py-0.5 rounded status-success border font-semibold">Anonimizado</span>
+                        </template>
+                      </p>
+                    </div>
+                    <button type="button"
+                            @click="lgpdLoadFromOutput(doc.mes_ano || activeMesAno, doc.name)"
+                            class="btn-primary min-h-[44px] lg:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0">
+                      Abrir
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <!-- LGPD State: PROCESSING -->
+          <div x-show="lgpd.state === 'processing'" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div class="spinner-ring w-12 h-12 mb-4"></div>
+            <h2 class="font-display font-bold text-base sm:text-lg">Processando documento .docx</h2>
+            <p class="text-xs sm:text-sm mt-1" style="color: var(--text-secondary);">
+              Extraindo imagens e executando detecção facial local com YuNet...
+            </p>
+          </div>
+
+          <!-- LGPD State: GALLERY / GENERATING / SAVING -->
+          <div x-show="lgpd.state === 'gallery' || lgpd.state === 'generating' || lgpd.state === 'saving'"
+               class="flex-1 flex flex-col min-h-0 overflow-hidden">
+
+            <!-- LGPD Editor Toolbar -->
+            <div class="surface-recessed border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button"
+                        @click="lgpdReset()"
+                        class="btn-secondary min-h-[44px] lg:min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                  </svg>
+                  <span>Trocar arquivo</span>
+                </button>
+                <div class="min-w-0">
+                  <p class="text-xs font-mono font-semibold truncate max-w-[220px] sm:max-w-[300px]" x-text="lgpd.originalName"></p>
+                  <p class="text-[11px]" style="color: var(--text-secondary);">
+                    Clique na foto para adicionar | Clique na tarja para remover
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <label for="lgpd-brush-slider" class="text-xs font-semibold" style="color: var(--text-secondary);">Pincel</label>
+                <input id="lgpd-brush-slider"
+                       type="range"
+                       x-model.number="lgpd.brushSize"
+                       min="15"
+                       max="300"
+                       class="ceu-range w-28 sm:w-36 min-h-[32px]">
+                <span class="w-12 text-right font-mono text-xs font-semibold" style="color: var(--accent-label);"
+                      x-text="lgpd.brushSize + 'px'"></span>
+              </div>
+            </div>
+
+            <!-- LGPD Image Gallery -->
+            <div class="flex-1 overflow-y-auto ceu-scroll p-4 space-y-4">
+              <div x-show="lgpd.errorMsg" class="p-3 rounded-lg border status-error text-xs sm:text-sm font-medium">
+                <span x-text="lgpd.errorMsg"></span>
+              </div>
+              <div x-show="lgpd.saveFeedback" class="p-3 rounded-lg border status-success text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
+                <span x-text="lgpd.saveFeedback"></span>
+                <button type="button" @click="lgpd.saveFeedback = ''" class="underline text-xs font-semibold">Ok</button>
+              </div>
+
+              <template x-if="lgpd.images.length === 0">
+                <div class="surface-recessed border rounded-xl p-8 text-center">
+                  <p class="text-sm font-semibold">Nenhuma imagem encontrada no documento</p>
+                  <p class="text-xs mt-1" style="color: var(--text-secondary);">
+                    O arquivo .docx selecionado não contém fotos em word/media/.
+                  </p>
+                </div>
+              </template>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <template x-for="(img, index) in lgpd.images" :key="img.filename">
+                  <div class="surface-recessed border rounded-xl overflow-hidden flex flex-col">
+                    <div class="relative cursor-crosshair select-none overflow-hidden bg-black/10"
+                         @click="lgpdAddCircle(index, $event)"
+                         @mousemove="lgpdUpdatePreview(index, $event)"
+                         @mouseleave="lgpd.preview.show = false">
+                      <img :src="'/lgpd/api/session/' + lgpd.sessionId + '/image/' + img.filename"
+                           :alt="img.filename"
+                           class="w-full block select-none pointer-events-none"
+                           loading="lazy">
+
+                      <div class="absolute inset-0 w-full h-full pointer-events-none">
+                        <template x-for="circle in img.circles" :key="circle.id">
+                          <div class="absolute rounded-full bg-black ring-2 ring-white/80 hover:bg-red-700 hover:ring-red-300 cursor-pointer pointer-events-auto transition-colors duration-150 flex items-center justify-center group/circle"
+                               :style="`
+                                 left: ${(circle.cx / img.width) * 100}%;
+                                 top: ${(circle.cy / img.height) * 100}%;
+                                 width: ${(circle.r * 2 / img.width) * 100}%;
+                                 height: ${(circle.r * 2 / img.height) * 100}%;
+                                 transform: translate(-50%, -50%);
+                               `"
+                               @click.stop="lgpdRemoveCircle(index, circle.id)"
+                               title="Clique para remover esta tarja">
+                            <span class="text-white text-xs font-bold opacity-0 group-hover/circle:opacity-100 select-none">X</span>
+                          </div>
+                        </template>
+
+                        <!-- Brush Cursor Preview -->
+                        <div x-show="lgpd.preview.show && lgpd.preview.imgIndex === index"
+                             class="absolute rounded-full border-2 border-dashed border-white pointer-events-none opacity-80"
+                             :style="`
+                               left: ${(lgpd.preview.cx / img.width) * 100}%;
+                               top: ${(lgpd.preview.cy / img.height) * 100}%;
+                               width: ${(lgpd.brushSize * 2 / img.width) * 100}%;
+                               height: ${(lgpd.brushSize * 2 / img.height) * 100}%;
+                               transform: translate(-50%, -50%);
+                             `">
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="px-3 py-2 flex items-center justify-between gap-2 border-t surface-panel">
+                      <span class="text-xs font-mono truncate" style="color: var(--text-secondary);" x-text="img.filename"></span>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md border"
+                              :class="img.circles.length > 0 ? 'status-info' : 'surface-recessed'"
+                              x-text="img.circles.length + ' rosto(s)'"></span>
+                        <button type="button"
+                                @click.stop="lgpdOpenModal(index)"
+                                title="Ampliar foto"
+                                aria-label="Ampliar foto"
+                                class="btn-secondary min-h-[44px] lg:min-h-[32px] min-w-[44px] lg:min-w-[32px] p-1.5 rounded-lg flex items-center justify-center">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <!-- LGPD Action Footer -->
+            <div class="surface-recessed border-t px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+                <span class="font-bold font-mono" style="color: var(--accent-label);" x-text="lgpdTotalCircles"></span>
+                rostos censurados em
+                <span class="font-bold font-mono" style="color: var(--text-primary);" x-text="lgpdImagesWithCircles"></span>
+                de
+                <span class="font-bold font-mono" style="color: var(--text-primary);" x-text="lgpd.images.length"></span>
+                imagens
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <button type="button"
+                        @click="lgpdGenerateDownload()"
+                        :disabled="lgpd.state === 'generating' || lgpd.state === 'saving'"
+                        class="btn-secondary flex-1 sm:flex-initial min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  <span x-text="lgpd.state === 'generating' ? 'Gerando...' : 'Baixar _anonimizado.docx'"></span>
+                </button>
+
+                <button type="button"
+                        @click="lgpdSaveToMonth()"
+                        :disabled="lgpd.state === 'generating' || lgpd.state === 'saving'"
+                        class="btn-primary flex-1 sm:flex-initial min-h-[44px] lg:min-h-[38px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M5 13l4 4L19 7"/>
+                  </svg>
+                  <span x-text="lgpd.state === 'saving' ? 'Salvando...' : 'Salvar na Pasta do Mês'"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- FLOATING 3D CAMERA BAR (Desktop bottom-right OR Presentation mode; hidden during LGPD editor; Glass element 2 of 2 allowed) -->
+  <div x-show="activeTab !== 'lgpd'"
+       class="fixed bottom-4 right-4 z-20 pointer-events-none max-w-[calc(100vw-2rem)] justify-end"
+       :class="activeTab === 'apresentacao' ? 'left-4 flex' : 'hidden lg:flex lg:left-[492px] xl:left-[552px]'">
+    <div class="pointer-events-auto surface-glass elevated-shadow border rounded-xl p-1.5 sm:p-2 flex flex-wrap items-center justify-end gap-1 sm:gap-1.5 max-w-full">
+      <!-- Model Load State Badge -->
+      <div class="px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1.5"
+           x-show="modelState !== 'loaded'">
+        <template x-if="modelState === 'loading'">
+          <span class="flex items-center gap-1.5">
+            <span class="spinner-ring w-3.5 h-3.5 inline-block"></span>
+            <span>Carregando 3D...</span>
+          </span>
+        </template>
+        <template x-if="modelState === 'error'">
+          <span class="px-2 py-0.5 rounded border status-error font-semibold"
+                x-text="modelError || 'Falha ao carregar modelo 3D'"></span>
+        </template>
+      </div>
+      <div x-show="modelState === 'loaded'"
+           class="px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1.5 border status-success whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full inline-block" style="background-color: currentColor;"></span>
+        <span>Maquete 3D</span>
+      </div>
+
+      <!-- Camera Presets -->
+      <div class="flex flex-wrap items-center justify-end gap-1" role="group" aria-label="Presets de câmera 3D">
+        <template x-for="preset in cameraPresets" :key="preset.id">
+          <button type="button"
+                  @click="selectPreset(preset.id)"
+                  :aria-pressed="activePreset === preset.id"
+                  class="min-h-[44px] lg:min-h-[34px] px-2 xl:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors"
+                  :style="activePreset === preset.id ? 'background-color: var(--accent); color: #FFFFFF;' : 'color: var(--text-primary);'">
+            <span x-text="preset.label"></span>
+          </button>
+        </template>
+      </div>
+
+      <div class="w-px h-5 hidden sm:block" style="background-color: var(--border-divider);"></div>
+
+      <!-- X-Ray & Auto-Orbit Toggles -->
+      <button type="button"
+              @click="toggleXRay()"
+              :aria-pressed="xrayEnabled"
+              class="min-h-[44px] lg:min-h-[34px] px-2 xl:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors"
+              :style="xrayEnabled ? 'background-color: var(--accent); color: #FFFFFF; border-color: transparent;' : 'border-color: var(--border-control); color: var(--text-primary);'">
+        Raio-X
+      </button>
+
+      <button type="button"
+              @click="toggleAutoOrbit()"
+              :aria-pressed="autoOrbit"
+              class="min-h-[44px] lg:min-h-[34px] px-2 xl:px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors"
+              :style="autoOrbit ? 'background-color: var(--accent); color: #FFFFFF; border-color: transparent;' : 'border-color: var(--border-control); color: var(--text-primary);'">
+        Auto-órbita
+      </button>
+    </div>
+  </div>
+
+  <!-- LGPD ENLARGED IMAGE EDITOR MODAL -->
+  <div x-show="lgpd.modal.show"
+       x-cloak
+       x-transition.opacity.duration.200ms
+       @keydown.right.window="lgpd.modal.show && lgpdNextImage()"
+       @keydown.left.window="lgpd.modal.show && lgpdPrevImage()"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Editor ampliado de anonimização facial"
+       class="fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-3 sm:p-6">
+
+    <div class="absolute inset-0" @click="lgpdCloseModal()"></div>
+
+    <div class="relative surface-panel elevated-shadow border rounded-xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden"
+         @click.stop>
+
+      <!-- Modal Header -->
+      <div class="surface-recessed border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-xs sm:text-sm font-mono font-semibold truncate"
+                x-text="lgpd.modal.imgIndex >= 0 ? lgpd.images[lgpd.modal.imgIndex]?.filename : ''"></span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md border status-info"
+                x-text="lgpd.modal.imgIndex >= 0 ? (lgpd.images[lgpd.modal.imgIndex]?.circles.length || 0) + ' rosto(s)' : ''"></span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label for="lgpd-modal-brush" class="text-xs font-semibold" style="color: var(--text-secondary);">Pincel</label>
+            <input id="lgpd-modal-brush"
+                   type="range"
+                   x-model.number="lgpd.brushSize"
+                   min="15"
+                   max="300"
+                   class="ceu-range w-24 sm:w-32">
+            <span class="w-12 text-right font-mono text-xs font-semibold" style="color: var(--accent-label);"
+                  x-text="lgpd.brushSize + 'px'"></span>
+          </div>
+
+          <span class="text-xs font-mono" style="color: var(--text-secondary);"
+                x-text="(lgpd.modal.imgIndex + 1) + ' / ' + lgpd.images.length"></span>
+
+          <button type="button"
+                  @click="lgpdCloseModal()"
+                  aria-label="Fechar edição ampliada"
+                  class="btn-secondary min-h-[44px] lg:min-h-[34px] min-w-[44px] lg:min-w-[34px] p-1.5 rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Image Body -->
+      <div class="relative flex-1 overflow-auto p-4 flex items-center justify-center bg-black/80">
+        <template x-if="lgpd.modal.show && lgpd.modal.imgIndex >= 0">
+          <div class="relative cursor-crosshair mx-auto w-fit select-none overflow-hidden"
+               @click="lgpdAddCircle(lgpd.modal.imgIndex, $event)"
+               @mousemove="lgpdUpdatePreview(lgpd.modal.imgIndex, $event)"
+               @mouseleave="lgpd.preview.show = false">
+            <img :src="'/lgpd/api/session/' + lgpd.sessionId + '/image/' + lgpd.images[lgpd.modal.imgIndex].filename"
+                 :alt="lgpd.images[lgpd.modal.imgIndex].filename"
+                 class="max-w-full max-h-[75vh] object-contain rounded-lg block select-none pointer-events-none">
+
+            <div class="absolute inset-0 w-full h-full pointer-events-none">
+              <template x-for="circle in lgpd.images[lgpd.modal.imgIndex].circles" :key="circle.id">
+                <div class="absolute rounded-full bg-black ring-2 ring-white/80 hover:bg-red-700 hover:ring-red-300 cursor-pointer pointer-events-auto transition-colors duration-150 flex items-center justify-center group/circle"
+                     :style="`
+                       left: ${(circle.cx / lgpd.images[lgpd.modal.imgIndex].width) * 100}%;
+                       top: ${(circle.cy / lgpd.images[lgpd.modal.imgIndex].height) * 100}%;
+                       width: ${(circle.r * 2 / lgpd.images[lgpd.modal.imgIndex].width) * 100}%;
+                       height: ${(circle.r * 2 / lgpd.images[lgpd.modal.imgIndex].height) * 100}%;
+                       transform: translate(-50%, -50%);
+                     `"
+                     @click.stop="lgpdRemoveCircle(lgpd.modal.imgIndex, circle.id)"
+                     title="Clique para remover esta tarja">
+                  <span class="text-white text-xs font-bold opacity-0 group-hover/circle:opacity-100 select-none">X</span>
+                </div>
+              </template>
+
+              <div x-show="lgpd.preview.show && lgpd.preview.imgIndex === lgpd.modal.imgIndex"
+                   class="absolute rounded-full border-2 border-dashed border-white pointer-events-none opacity-80"
+                   :style="`
+                     left: ${(lgpd.preview.cx / lgpd.images[lgpd.modal.imgIndex].width) * 100}%;
+                     top: ${(lgpd.preview.cy / lgpd.images[lgpd.modal.imgIndex].height) * 100}%;
+                     width: ${(lgpd.brushSize * 2 / lgpd.images[lgpd.modal.imgIndex].width) * 100}%;
+                     height: ${(lgpd.brushSize * 2 / lgpd.images[lgpd.modal.imgIndex].height) * 100}%;
+                     transform: translate(-50%, -50%);
+                   `">
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- Prev / Next Navigation Buttons -->
+        <button type="button"
+                x-show="lgpd.modal.imgIndex > 0"
+                @click="lgpdPrevImage()"
+                aria-label="Imagem anterior"
+                class="btn-secondary absolute left-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center elevated-shadow">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+
+        <button type="button"
+                x-show="lgpd.modal.imgIndex < lgpd.images.length - 1"
+                @click="lgpdNextImage()"
+                aria-label="Próxima imagem"
+                class="btn-secondary absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center elevated-shadow">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOLDER STRUCTURE MODAL (showStructure) -->
+  <div x-show="showStructure"
+       x-cloak
+       x-transition.opacity.duration.200ms
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="modal-structure-title"
+       class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+
+    <div class="absolute inset-0" @click="showStructure = false"></div>
+
+    <div class="relative surface-panel elevated-shadow border rounded-xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[88vh]"
+         @click.stop>
+      <div class="surface-recessed border-b px-5 py-3.5 flex items-center justify-between gap-3">
+        <h3 id="modal-structure-title" class="font-display text-base font-bold flex items-center gap-2">
+          <svg class="w-5 h-5" style="color: var(--accent-label);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+          </svg>
+          Estrutura de Pastas Padrão
+        </h3>
+        <button type="button"
+                @click="showStructure = false"
+                aria-label="Fechar estrutura de pastas"
+                class="btn-secondary min-h-[44px] lg:min-h-[34px] min-w-[44px] lg:min-w-[34px] p-1.5 rounded-lg flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto ceu-scroll space-y-4">
+        <p class="text-sm" style="color: var(--text-secondary);">
+          Mantenha esta organização na pasta principal do projeto para que o sistema localize automaticamente as planilhas, fotos e PDFs da competência informada.
+        </p>
+
+        <div class="font-mono text-xs sm:text-sm p-4 rounded-xl leading-relaxed overflow-x-auto"
+             style="background-color: var(--console-bg); color: var(--console-fg);">
+          <div class="font-bold mb-2" style="color: #4CD49A;">Gerador_de_Relatorios/</div>
+          <div class="ml-4 border-l border-slate-700 pl-4 py-1">
+            <div class="font-bold" style="color: #66AEF2;">entradas/</div>
+            <div class="ml-4 border-l border-slate-700 pl-4 py-1 space-y-2">
+              <div>
+                <div class="font-semibold">planilhas/</div>
+                <div class="ml-4 text-xs" style="color: var(--console-muted);">
+                  &lt;MES_ANO&gt;/ (Ex: 2026_10)<br>
+                  Planilha_Mestra.xlsx (ou qualquer .xlsx válido)
+                </div>
+              </div>
+              <div>
+                <div class="font-semibold">fotos/</div>
+                <div class="ml-4 text-xs" style="color: var(--console-muted);">
+                  &lt;MES_ANO&gt;/<br>
+                  &lt;NOME DO CEU&gt;/<br>
+                  Atividades das XXh às XXh/ (fotos .jpg, .png)
+                </div>
+              </div>
+              <div>
+                <div class="font-semibold">vil_digital/</div>
+                <div class="ml-4 text-xs" style="color: var(--console-muted);">
+                  &lt;MES_ANO&gt;/ (PDFs para mesclagem Anexo III P4)
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ml-4 border-l border-slate-700 pl-4 py-1 mt-2">
+            <div class="font-bold" style="color: #E8B24D;">saidas/</div>
+            <div class="ml-4 text-xs" style="color: var(--console-muted);">
+              &lt;MES_ANO&gt;/ (DOCX, PDFs e arquivos _anonimizado.docx)
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl border status-info text-xs sm:text-sm flex items-start gap-2.5">
+          <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p>
+            Feche planilhas abertas no Excel e documentos no Word antes de executar os scripts para evitar arquivos temporários <span class="font-mono">~$</span> e bloqueios de gravação.
+          </p>
+        </div>
+      </div>
+
+      <div class="surface-recessed border-t px-5 py-3 flex justify-end">
+        <button type="button"
+                @click="showStructure = false"
+                class="btn-primary min-h-[44px] lg:min-h-[36px] px-5 py-1.5 rounded-lg text-sm font-semibold">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALPINE COMMAND CENTER STATE & LGPD CONTROLLER -->
+  <script>
+    function commandCenter() {
+      var initialVist = {};
+      try {
+        var vistNode = document.getElementById('initial-vistoriadores');
+        if (vistNode) initialVist = JSON.parse(vistNode.textContent || '{}');
+      } catch (e) {}
+
+      var initialCeus = Object.keys(initialVist).map(function (k) {
+        return { nome: k, vist: initialVist[k] || '' };
+      });
+
+      var savedTheme = 'light';
+      try {
+        var t = localStorage.getItem('ceu-theme');
+        if (t === 'dark' || t === 'light') savedTheme = t;
+      } catch (e) {}
+
+      return {
+        theme: savedTheme,
+        activeTab: 'relatorios',
+        previousTab: 'relatorios',
+        activeMesAno: '{{ config.mes_ano }}',
+        mesInput: '{{ config.mes_ano }}',
+        showStructure: false,
+        showVistoriadores: false,
+        consoleOpen: true,
+        ceus: initialCeus,
+
+        // 3D Stage State
+        modelState: 'loading',
+        modelError: '',
+        activePreset: 'overview',
+        xrayEnabled: false,
+        autoOrbit: false,
+        cameraPresets: [
+          { id: 'overview', label: 'Vista Geral', shortLabel: 'Geral' },
+          { id: 'courtyard', label: 'Pátio', shortLabel: 'Pátio' },
+          { id: 'sports', label: 'Esporte', shortLabel: 'Esporte' },
+          { id: 'totem', label: 'Totem', shortLabel: 'Totem' },
+          { id: 'towers', label: 'Torres', shortLabel: 'Torres' }
+        ],
+
+        // Scripts Selection State
+        allScriptIds: [
+          {% for s in scripts %}'{{ s.id }}'{% if not loop.last %}, {% endif %}{% endfor %}
+        ],
+        selectedScripts: [
+          {% for s in scripts %}'{{ s.id }}'{% if not loop.last %}, {% endif %}{% endfor %}
+        ],
+
+        // LGPD Workspace State
+        lgpd: {
+          state: 'upload',
+          sessionId: null,
+          originalName: '',
+          sourceMes: null,
+          images: [],
+          brushSize: 60,
+          isDragging: false,
+          errorMsg: '',
+          saveFeedback: '',
+          preview: { show: false, imgIndex: -1, cx: 0, cy: 0 },
+          modal: { show: false, imgIndex: -1 },
+          availableDocx: []
+        },
+
+        init: function () {
+          this.applyTheme(this.theme);
+          this.syncOutputsFromDom();
+          if (window.CEUStage && typeof window.CEUStage.getState === 'function') {
+            var st = window.CEUStage.getState();
+            if (st && st.loaded) {
+              this.onModelLoaded();
+            } else if (st && st.error) {
+              this.onModelError({ message: st.error });
+            }
+          }
+        },
+
+        get lgpdTotalCircles() {
+          return this.lgpd.images.reduce(function (sum, img) {
+            return sum + (img.circles ? img.circles.length : 0);
+          }, 0);
+        },
+
+        get lgpdImagesWithCircles() {
+          return this.lgpd.images.filter(function (img) {
+            return img.circles && img.circles.length > 0;
+          }).length;
+        },
+
+        applyTheme: function (nextTheme) {
+          this.theme = nextTheme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', this.theme);
+          try {
+            localStorage.setItem('ceu-theme', this.theme);
+          } catch (e) {}
+          if (window.CEUStage && typeof window.CEUStage.setTheme === 'function') {
+            window.CEUStage.setTheme(this.theme);
+          }
+        },
+
+        toggleTheme: function () {
+          this.applyTheme(this.theme === 'light' ? 'dark' : 'light');
+        },
+
+        setTab: function (tab) {
+          if (tab === 'apresentacao' && this.activeTab !== 'apresentacao') {
+            this.previousTab = this.activeTab;
+          }
+          this.activeTab = tab;
+        },
+
+        exitPresentation: function () {
+          this.activeTab = this.previousTab === 'lgpd' ? 'lgpd' : 'relatorios';
+        },
+
+        handleEscape: function () {
+          if (this.lgpd.modal.show) {
+            this.lgpdCloseModal();
+            return;
+          }
+          if (this.showStructure) {
+            this.showStructure = false;
+            return;
+          }
+          if (this.activeTab === 'apresentacao') {
+            this.exitPresentation();
+          }
+        },
+
+        onConfigSaved: function (detail) {
+          if (detail && detail.mes_ano) {
+            this.activeMesAno = detail.mes_ano;
+            this.mesInput = detail.mes_ano;
+          }
+        },
+
+        onModelLoaded: function () {
+          this.modelState = 'loaded';
+          this.modelError = '';
+          if (window.CEUStage && typeof window.CEUStage.setTheme === 'function') {
+            window.CEUStage.setTheme(this.theme);
+          }
+        },
+
+        onModelError: function (detail) {
+          this.modelState = 'error';
+          this.modelError = (detail && (detail.message || detail.error)) ? (detail.message || detail.error) : 'Erro ao carregar maquete 3D';
+        },
+
+        selectPreset: function (presetId) {
+          this.activePreset = presetId;
+          if (window.CEUStage && typeof window.CEUStage.setCamera === 'function') {
+            window.CEUStage.setCamera(presetId);
+          }
+        },
+
+        toggleXRay: function () {
+          this.xrayEnabled = !this.xrayEnabled;
+          if (window.CEUStage && typeof window.CEUStage.setXRay === 'function') {
+            window.CEUStage.setXRay(this.xrayEnabled);
+          }
+        },
+
+        toggleAutoOrbit: function () {
+          this.autoOrbit = !this.autoOrbit;
+          if (window.CEUStage && typeof window.CEUStage.setAutoOrbit === 'function') {
+            window.CEUStage.setAutoOrbit(this.autoOrbit);
+          }
+        },
+
+        toggleAllScripts: function () {
+          if (this.selectedScripts.length === this.allScriptIds.length) {
+            this.selectedScripts = [];
+          } else {
+            this.selectedScripts = this.allScriptIds.slice();
+          }
+        },
+
+        refreshFlightCheck: function () {
+          if (window.htmx) {
+            window.htmx.trigger(document.body, 'ceu-refresh-flight');
+          }
+        },
+
+        refreshOutputs: function () {
+          if (window.htmx) {
+            window.htmx.trigger(document.body, 'ceu-refresh-outputs');
+          }
+        },
+
+        onOutputsList: function (detail) {
+          if (detail && Array.isArray(detail.docxFiles)) {
+            this.lgpd.availableDocx = detail.docxFiles;
+          }
+        },
+
+        syncOutputsFromDom: function () {
+          var node = document.getElementById('outputs-docx-json');
+          if (!node) return;
+          try {
+            var parsed = JSON.parse(node.textContent || '[]');
+            if (Array.isArray(parsed)) {
+              this.lgpd.availableDocx = parsed;
+            }
+          } catch (e) {}
+        },
+
+        // ---- LGPD Editor Methods ----
+        lgpdHandleDrop: async function (event) {
+          var file = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files[0] : null;
+          if (!file) return;
+          if (!file.name.toLowerCase().endsWith('.docx')) {
+            this.lgpd.errorMsg = 'Envie apenas arquivos no formato .docx.';
+            return;
+          }
+          await this.lgpdUploadFile(file);
+        },
+
+        lgpdHandleFileInput: async function (event) {
+          var file = event.target && event.target.files ? event.target.files[0] : null;
+          if (file) {
+            await this.lgpdUploadFile(file);
+          }
+          if (event.target) event.target.value = '';
+        },
+
+        lgpdInitLoadedSession: function (data) {
+          this.lgpd.sessionId = data.session_id;
+          this.lgpd.originalName = data.original_name;
+          this.lgpd.sourceMes = data.source_mes || null;
+          this.lgpd.images = Array.isArray(data.images) ? data.images : [];
+          this.lgpd.saveFeedback = '';
+          this.lgpd.errorMsg = '';
+          if (this.lgpd.images.length > 0) {
+            var avg = this.lgpd.images.reduce(function (s, i) {
+              return s + Math.min(i.width, i.height);
+            }, 0) / this.lgpd.images.length;
+            this.lgpd.brushSize = Math.max(20, Math.min(300, Math.round(avg * 0.04)));
+          } else {
+            this.lgpd.brushSize = 60;
+          }
+          this.lgpd.state = 'gallery';
+        },
+
+        lgpdUploadFile: async function (file) {
+          this.lgpd.state = 'processing';
+          this.lgpd.errorMsg = '';
+          this.lgpd.saveFeedback = '';
+          var formData = new FormData();
+          formData.append('file', file);
+          try {
+            var resp = await fetch('/lgpd/api/upload', { method: 'POST', body: formData });
+            if (!resp.ok) {
+              var err = await resp.json().catch(function () { return {}; });
+              throw new Error(err.detail || 'Falha ao processar o arquivo .docx.');
+            }
+            var data = await resp.json();
+            this.lgpdInitLoadedSession(data);
+          } catch (e) {
+            this.lgpd.errorMsg = e.message || 'Erro ao processar o arquivo. Verifique se é um .docx válido.';
+            this.lgpd.state = 'upload';
+          }
+        },
+
+        lgpdLoadFromOutput: async function (mesAno, filename) {
+          if (!filename) return;
+          this.setTab('lgpd');
+          this.lgpd.state = 'processing';
+          this.lgpd.errorMsg = '';
+          this.lgpd.saveFeedback = '';
+          try {
+            var resp = await fetch('/lgpd/api/load-output', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                mes_ano: mesAno || this.activeMesAno,
+                filename: filename
+              })
+            });
+            if (!resp.ok) {
+              var err = await resp.json().catch(function () { return {}; });
+              throw new Error(err.detail || 'Não foi possível carregar o documento da pasta de saídas.');
+            }
+            var data = await resp.json();
+            this.lgpdInitLoadedSession(data);
+          } catch (e) {
+            this.lgpd.errorMsg = e.message || 'Erro ao carregar documento de saída.';
+            this.lgpd.state = 'upload';
+          }
+        },
+
+        lgpdReset: function () {
+          this.lgpd.modal.show = false;
+          this.lgpd.preview.show = false;
+          this.lgpd.state = 'upload';
+          this.lgpd.sessionId = null;
+          this.lgpd.images = [];
+          this.lgpd.originalName = '';
+          this.lgpd.saveFeedback = '';
+          this.lgpd.errorMsg = '';
+        },
+
+        lgpdAddCircle: function (imgIndex, event) {
+          var container = event.currentTarget;
+          var imgEl = container.querySelector('img');
+          if (!imgEl) return;
+          var rect = imgEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var imgData = this.lgpd.images[imgIndex];
+          var scaleX = imgData.width / rect.width;
+          var scaleY = imgData.height / rect.height;
+          var cx = Math.max(0, Math.min(imgData.width, Math.round((event.clientX - rect.left) * scaleX)));
+          var cy = Math.max(0, Math.min(imgData.height, Math.round((event.clientY - rect.top) * scaleY)));
+          imgData.circles.push({
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            cx: cx,
+            cy: cy,
+            r: this.lgpd.brushSize
+          });
+        },
+
+        lgpdRemoveCircle: function (imgIndex, circleId) {
+          this.lgpd.images[imgIndex].circles = this.lgpd.images[imgIndex].circles.filter(function (c) {
+            return c.id !== circleId;
+          });
+        },
+
+        lgpdUpdatePreview: function (imgIndex, event) {
+          var container = event.currentTarget;
+          var imgEl = container.querySelector('img');
+          if (!imgEl) return;
+          var rect = imgEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var imgData = this.lgpd.images[imgIndex];
+          var scaleX = imgData.width / rect.width;
+          var scaleY = imgData.height / rect.height;
+          this.lgpd.preview = {
+            show: true,
+            imgIndex: imgIndex,
+            cx: Math.max(0, Math.min(imgData.width, Math.round((event.clientX - rect.left) * scaleX))),
+            cy: Math.max(0, Math.min(imgData.height, Math.round((event.clientY - rect.top) * scaleY)))
+          };
+        },
+
+        lgpdOpenModal: function (imgIndex) {
+          this.lgpd.modal = { show: true, imgIndex: imgIndex };
+        },
+
+        lgpdCloseModal: function () {
+          this.lgpd.modal.show = false;
+        },
+
+        lgpdNextImage: function () {
+          if (this.lgpd.modal.imgIndex < this.lgpd.images.length - 1) {
+            this.lgpd.modal.imgIndex++;
+          }
+        },
+
+        lgpdPrevImage: function () {
+          if (this.lgpd.modal.imgIndex > 0) {
+            this.lgpd.modal.imgIndex--;
+          }
+        },
+
+        lgpdCleanDownloadName: function (name) {
+          var base = (name || 'documento.docx').replace(/\.docx$/i, '').replace(/(?:_anonimizado)+$/i, '');
+          return (base || 'documento') + '_anonimizado.docx';
+        },
+
+        lgpdGenerateDownload: async function () {
+          if (!this.lgpd.sessionId) return;
+          this.lgpd.state = 'generating';
+          this.lgpd.errorMsg = '';
+          try {
+            var resp = await fetch('/lgpd/api/generate/' + this.lgpd.sessionId, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                images: this.lgpd.images,
+                original_name: this.lgpd.originalName
+              })
+            });
+            if (!resp.ok) {
+              var err = await resp.json().catch(function () { return {}; });
+              throw new Error(err.detail || 'Erro ao gerar o documento anonimizado.');
+            }
+            var blob = await resp.blob();
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = this.lgpdCleanDownloadName(this.lgpd.originalName);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            this.lgpd.state = 'gallery';
+          } catch (e) {
+            this.lgpd.errorMsg = e.message || 'Erro ao baixar o documento anonimizado.';
+            this.lgpd.state = 'gallery';
+          }
+        },
+
+        lgpdSaveToMonth: async function () {
+          if (!this.lgpd.sessionId) return;
+          this.lgpd.state = 'saving';
+          this.lgpd.errorMsg = '';
+          this.lgpd.saveFeedback = '';
+          var targetMes = this.lgpd.sourceMes || this.activeMesAno;
+          try {
+            var resp = await fetch('/lgpd/api/save-to-month/' + this.lgpd.sessionId, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                images: this.lgpd.images,
+                original_name: this.lgpd.originalName,
+                mes_ano: targetMes
+              })
+            });
+            if (!resp.ok) {
+              var err = await resp.json().catch(function () { return {}; });
+              throw new Error(err.detail || 'Erro ao salvar o arquivo na pasta do mês.');
+            }
+            var data = await resp.json();
+            this.lgpd.saveFeedback = 'Salvo em saidas/' + data.mes_ano + '/' + data.saved_name;
+            this.lgpd.state = 'gallery';
+            this.refreshOutputs();
+          } catch (e) {
+            this.lgpd.errorMsg = e.message || 'Erro ao salvar o arquivo na pasta do mês.';
+            this.lgpd.state = 'gallery';
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- 3D Architectural Stage Module -->
+  <script type="module" src="/static/js/scene.js"></script>
+</body>
+</html>
