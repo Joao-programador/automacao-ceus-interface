@@ -32,6 +32,10 @@ import mod_entorno
 import mod_bloco_cultura
 import mod_bloco_cemei
 import mod_bloco_esportivo
+import vida_assets
+import mod_vida_entorno
+import mod_vida_esporte
+import mod_vida_interiores
 
 
 def _remove_collection_recursive(col):
@@ -207,7 +211,18 @@ def build_all(regen_textures=False):
 
     mats = materials.build_materials()
 
-    for mod in (mod_entorno, mod_bloco_cultura, mod_bloco_cemei, mod_bloco_esportivo):
+    for mod in (
+        materials,
+        utils,
+        vida_assets,
+        mod_entorno,
+        mod_bloco_cultura,
+        mod_bloco_cemei,
+        mod_bloco_esportivo,
+        mod_vida_entorno,
+        mod_vida_esporte,
+        mod_vida_interiores,
+    ):
         importlib.reload(mod)
 
     created = []
@@ -215,6 +230,9 @@ def build_all(regen_textures=False):
     created.extend(mod_bloco_cultura.build(col_cultura, root_empty, mats) or [])
     created.extend(mod_bloco_cemei.build(col_cemei, root_empty, mats) or [])
     created.extend(mod_bloco_esportivo.build(col_esporte, root_empty, mats) or [])
+    created.extend(mod_vida_entorno.build(col_entorno, root_empty, mats) or [])
+    created.extend(mod_vida_esporte.build(col_esporte, root_empty, mats) or [])
+    created.extend(mod_vida_interiores.build(col_cultura, root_empty, mats) or [])
 
     _setup_lighting(col_pres)
     cams = _setup_cameras(col_pres)

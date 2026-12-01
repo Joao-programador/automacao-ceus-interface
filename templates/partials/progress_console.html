@@ -8,7 +8,7 @@
 {% set has_activity = is_running or is_done or err or (logs | length > 0) %}
 
 <div id="console-dock"
-     class="surface-panel border rounded-xl overflow-hidden"
+     class="surface-recessed border rounded-xl overflow-hidden"
      {% if is_running %}hx-get="/api/progress" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
 
   <!-- Console Header Bar -->
@@ -52,17 +52,17 @@
       <button type="button"
               @click="consoleOpen = !consoleOpen"
               :aria-expanded="consoleOpen"
-              class="btn-secondary min-h-[44px] lg:min-h-[32px] px-2.5 py-1 rounded-md text-[11px] font-semibold">
+              class="btn-secondary min-h-[44px] lg:min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-semibold">
         <span x-text="consoleOpen ? 'Recolher' : 'Expandir'"></span>
       </button>
     </div>
   </div>
 
   <!-- Collapsible Console Body -->
-  <div x-show="consoleOpen" class="p-3 space-y-2.5">
+  <div x-show="consoleOpen" class="p-2.5 space-y-2">
     {% if has_activity %}
     <!-- Progress Bar -->
-    <div class="w-full h-2 rounded-full overflow-hidden surface-recessed border" style="border-color: var(--border-divider);">
+    <div class="w-full h-2 rounded-full overflow-hidden surface-panel border" style="border-color: var(--border-divider);">
       <div class="h-full transition-all duration-300"
            style="width: {{ percent }}%; background-color: {{ 'var(--status-error-fg)' if err else ('var(--status-success-fg)' if is_done else 'var(--accent)') }};">
       </div>
@@ -75,7 +75,8 @@
     {% endif %}
 
     <!-- Log Terminal -->
-    <div class="rounded-lg p-3 max-h-44 overflow-y-auto ceu-scroll font-mono text-[11px] leading-relaxed"
+    <div @wheel.stop
+         class="rounded-lg p-2.5 max-h-32 overflow-y-auto ceu-scroll font-mono text-[11px] leading-relaxed"
          style="background-color: var(--console-bg); color: var(--console-fg);">
       {% if logs %}
         {% for line in logs[-30:] %}

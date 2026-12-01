@@ -14,16 +14,16 @@
 </script>
 
 {% if outputs | length == 0 %}
-<div class="surface-panel border rounded-lg p-4 text-center space-y-1">
+<div class="surface-recessed border rounded-lg p-4 text-center space-y-1">
   <p class="text-xs font-semibold">Nenhum arquivo gerado em saidas/<span class="font-mono">{{ active_mes }}</span>/</p>
   <p class="text-[11px]" style="color: var(--text-secondary);">
-    Marque os anexos desejados na seção anterior e clique em Gerar Selecionados.
+    Marque os anexos desejados na Estação 03 e clique em Gerar Selecionados.
   </p>
 </div>
 {% else %}
-<div class="space-y-2">
+<div @wheel.stop class="space-y-2 max-h-[300px] overflow-y-auto ceu-scroll pr-1">
   {% for item in outputs %}
-  <div class="surface-panel border rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+  <div class="surface-recessed border rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs font-mono font-semibold break-all">{{ item.name }}</span>
@@ -32,7 +32,7 @@
         {% elif item.is_docx %}
         <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border status-info">DOCX</span>
         {% else %}
-        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border surface-recessed uppercase" style="color: var(--text-secondary);">
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border surface-panel uppercase" style="color: var(--text-secondary);">
           {{ item.ext | replace('.', '') }}
         </span>
         {% endif %}
